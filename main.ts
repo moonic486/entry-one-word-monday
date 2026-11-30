@@ -1,28 +1,59 @@
+/*
+ * One Word Monday — submission helper.
+ *
+ * Entry format: `entry.txt` (repo root) must hold exactly one
+ * whitespace-separated token — a single word or a single emoji, nothing else.
+ * Surrounding whitespace/newlines are tolerated; a second token is a hard error.
+ *
+ * Usage:
+ *   node --experimental-strip-types main.ts
+ *   MAKEFUN_OUTPUT_DIR=/tmp/out node --experimental-strip-types main.ts
+ *
+ * The output directory defaults to /output, is created recursively if missing,
+ * and receives a verbatim copy of the entry as `entry.txt`.
+ */
+
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The bounty allows exactly one word or one emoji — nothing else. */
+/**
+ * Hand in this repo's one-token answer.
+ *
+ * The answer lives next to this script as `entry.txt`; it is validated first and
+ * only then copied verbatim into the output directory (never rewritten), so the
+ * submitted file is byte-identical to the source.
+ */
+
+const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
+const ENTRY_NAME = 'entry.txt';
+const DEFAULT_OUTPUT_DIR = '/output';
+
+/** Where the submission must land: `$MAKEFUN_OUTPUT_DIR`, else `/output`. */
+function resolveOutputDir(): string {
+  return process.env.MAKEFUN_OUTPUT_DIR ?? DEFAULT_OUTPUT_DIR;
+}
+
+/**
+ * Reject anything that is not exactly one whitespace-separated token, since the
+ * bounty accepts a single word or a single emoji and nothing more.
+ */
 function assertSingleToken(text: string): void {
-  const tokens = text.trim().split(/\s+/).filter((token) => token.length > 0);
-  if (tokens.length !== 1) {
+  const tokenCount = text.trim().split(/\s+/).filter((part) => part.length > 0).length;
+  if (tokenCount !== 1) {
     throw new Error(
-      `entry.txt must contain exactly one whitespace-separated token, found ${tokens.length}`,
+      `entry.txt must contain exactly one whitespace-separated token, found ${tokenCount}`,
     );
   }
 }
 
-const here = dirname(fileURLToPath(import.meta.url));
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-// Path to the single-token answer file that ships with this repo.
-const entryPath = join(here, 'entry.txt');
+function copyEntry(outputDir: string): void {
+  const sourcePath = join(REPO_ROOT, ENTRY_NAME);
 
-/** Copy the validated answer into `outDir`, creating it if needed. */
-function handIn(outDir: string): void {
-  mkdirSync(outDir, { recursive: true });
-  copyFileSync(entryPath, join(outDir, 'entry.txt'));
+  assertSingleToken(readFileSync(sourcePath, 'utf8'));
+
+  mkdirSync(outputDir, { recursive: true });
+  copyFileSync(sourcePath, join(outputDir, ENTRY_NAME));
 }
 
-assertSingleToken(readFileSync(entryPath, 'utf8'));
-
-handIn(outputDir);
+copyEntry(resolveOutputDir());
