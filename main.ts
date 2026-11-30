@@ -14,9 +14,15 @@ function assertSingleToken(text: string): void {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// Path to the single-token answer file that ships with this repo.
 const entryPath = join(here, 'entry.txt');
+
+/** Copy the validated answer into `outDir`, creating it if needed. */
+function handIn(outDir: string): void {
+  mkdirSync(outDir, { recursive: true });
+  copyFileSync(entryPath, join(outDir, 'entry.txt'));
+}
 
 assertSingleToken(readFileSync(entryPath, 'utf8'));
 
-mkdirSync(outputDir, { recursive: true });
-copyFileSync(entryPath, join(outputDir, 'entry.txt'));
+handIn(outputDir);
